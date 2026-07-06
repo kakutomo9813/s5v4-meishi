@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>名刺管理アプリ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-white text-gray-900">
+  <div class="flex h-screen">
+
+    <aside class="w-[340px] flex-shrink-0 border-r border-gray-200 flex flex-col">
+      <div class="p-4 border-b border-gray-200">
+        <input id="input-search" type="text" placeholder="氏名・会社名・役職で検索"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm mb-3 focus:outline-none focus:border-[#c15f3c]">
+        <button id="btn-new" type="button"
+          class="w-full rounded-lg bg-[#c15f3c] text-white py-2 text-sm font-medium shadow-sm">
+          ＋ 新規登録
+        </button>
+      </div>
+      <div id="card-list" class="flex-1 overflow-y-auto"></div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto">
+
+      <section id="pane-empty" class="h-full flex items-center justify-center text-gray-400 text-sm">
+        左から名刺を選択するか、新規登録してください
+      </section>
+
+      <section id="pane-detail" class="hidden p-10 max-w-2xl">
+        <div class="flex items-start justify-between mb-6">
+          <div>
+            <h2 id="detail-name" class="text-2xl font-bold text-gray-900"></h2>
+            <p id="detail-company" class="text-sm text-gray-600 mt-1"></p>
+            <p id="detail-title" class="text-sm text-gray-400"></p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-edit" type="button"
+              class="rounded-lg border border-gray-300 bg-white text-gray-600 px-4 py-2 text-sm">編集</button>
+            <button id="btn-delete" type="button"
+              class="rounded-lg border border-gray-300 bg-white text-gray-600 px-4 py-2 text-sm">削除</button>
+          </div>
+        </div>
+        <dl class="space-y-4 text-sm">
+          <div>
+            <dt class="text-gray-400 mb-1">メール</dt>
+            <dd id="detail-email" class="text-gray-900"></dd>
+          </div>
+          <div>
+            <dt class="text-gray-400 mb-1">電話</dt>
+            <dd id="detail-phone" class="text-gray-900"></dd>
+          </div>
+          <div>
+            <dt class="text-gray-400 mb-1">メモ</dt>
+            <dd id="detail-memo" class="text-gray-900 whitespace-pre-wrap"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="pane-form" class="hidden p-10 max-w-xl">
+        <h2 id="form-heading" class="text-lg font-bold text-gray-900 mb-6"></h2>
+        <form id="form-card" class="space-y-4">
+          <div>
+            <label for="input-name" class="block text-xs text-gray-600 mb-1">
+              氏名 <span class="text-[#c15f3c]">*</span>
+            </label>
+            <input id="input-name" type="text" required
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-[#c15f3c]">
+          </div>
+          <div>
+            <label for="input-company" class="block text-xs text-gray-600 mb-1">
+              会社名 <span class="text-[#c15f3c]">*</span>
+            </label>
+            <input id="input-company" type="text" required
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-[#c15f3c]">
+          </div>
+          <div>
+            <label for="input-title" class="block text-xs text-gray-600 mb-1">役職</label>
+            <input id="input-title" type="text"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-[#c15f3c]">
+          </div>
+          <div>
+            <label for="input-email" class="block text-xs text-gray-600 mb-1">メール</label>
+            <input id="input-email" type="email"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-[#c15f3c]">
+          </div>
+          <div>
+            <label for="input-phone" class="block text-xs text-gray-600 mb-1">電話</label>
+            <input id="input-phone" type="text"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-[#c15f3c]">
+          </div>
+          <div>
+            <label for="input-memo" class="block text-xs text-gray-600 mb-1">メモ</label>
+            <textarea id="input-memo" rows="4"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-[#c15f3c]"></textarea>
+          </div>
+          <div class="flex gap-2 justify-end pt-2">
+            <button id="btn-cancel" type="button"
+              class="rounded-lg border border-gray-300 bg-white text-gray-600 px-4 py-2 text-sm">キャンセル</button>
+            <button id="btn-save" type="submit"
+              class="rounded-lg bg-[#c15f3c] text-white px-4 py-2 text-sm shadow-sm">保存</button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+<script src="app.js"></script>
+</body>
+</html>

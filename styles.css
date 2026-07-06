@@ -1,0 +1,9 @@
+/* Tailwind CDN単体ではtheme拡張ができないため、フォント指定はここに集約する */
+body {
+  font-family: "游ゴシック", "Yu Gothic", sans-serif;
+}
+
+/* メモは複数行入力を想定しているため、縦方向のみリサイズ可能にする */
+#input-memo {
+  resize: vertical;
+}
