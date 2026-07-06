@@ -10,10 +10,10 @@
 |---|---|
 | マークアップ | HTML5（`index.html` 1枚） |
 | スタイル | Tailwind CSS(CDN読み込み) + `styles.css`(補助のみ) |
-| スクリプト | JavaScript（vanilla、ES2020+、フレームワーク禁止） |
-| 永続化 | ブラウザの `localStorage` |
-| ビルド | なし（npm・bundler・トランスパイラすべて使わない） |
-| 外部通信 | なし（API・CDN経由のTailwind以外は読み込まない） |
+| スクリプト | JavaScript（vanilla、ES2020+、UIフレームワーク禁止） |
+| 永続化 | Supabase（PostgreSQL）テーブル `business_cards` |
+| ビルド | Vite（`npm run dev` / `npm run build`）。UIフレームワークは導入しない |
+| 外部通信 | Supabase REST API（`@supabase/supabase-js` npmパッケージ経由）のみ許可。それ以外の外部APIは呼ばない |
 
 ---
 
@@ -22,13 +22,16 @@
 ```
 Desktop/            # このCLAUDE.mdがあるディレクトリ直下にアプリ本体を置く
 ├── index.html      # マークアップ・Tailwind CDN読み込み・ルートDOM
-├── app.js          # 全ロジック（CRUD・描画・イベント・localStorage）
+├── app.js          # 全ロジック（CRUD・描画・イベント・Supabase呼び出し）
 ├── styles.css      # Tailwindで賄えない補助スタイルのみ
+├── package.json    # Vite・@supabase/supabase-js の依存定義
+├── .env            # Supabase接続情報（Git管理外）
+├── .gitignore      # .env / node_modules / dist を除外
 ├── CLAUDE.md       # 本ファイル（開発規約）
 └── spec.md         # 仕様書
 ```
 
-- ファイルは index.html / app.js / styles.css の **3枚で完結** させる。追加ファイルは作らない。
+- アプリ本体は index.html / app.js / styles.css の3枚で完結させる。ビルド関連（package.json・.env・.gitignore）以外の追加ファイルは作らない。
 - 画像・アイコンはインラインSVGかUnicode絵文字で賄う（外部画像ファイル禁止）。
 
 ---
@@ -70,28 +73,29 @@ Desktop/            # このCLAUDE.mdがあるディレクトリ直下にアプ�
 
 ## 4. データ構造
 
-### 4.1 名刺1件のオブジェクト
+### 4.1 名刺1件のオブジェクト（アプリ内表現）
 
 ```js
 {
-  id: "1714012345678",          // 文字列、Date.now() ベースで自動採番
+  id: "3f2b1a10-...",            // uuid、Supabaseが自動採番
   name: "山田 太郎",             // 必須
   company: "株式会社サンプル",   // 必須
   title: "営業部長",             // 任意
   email: "taro@example.com",    // 任意
   phone: "03-1234-5678",        // 任意
   memo: "展示会で名刺交換",     // 任意、複数行可
-  createdAt: "2026-04-24T09:00:00.000Z" // ISO文字列、必須
+  createdAt: "2026-04-24T09:00:00.000Z" // Supabaseの created_at をコピー、必須
 }
 ```
 
-### 4.2 localStorage
+### 4.2 Supabase
 
-- **キー**: `meishi-cards`
-- **値**: 上記オブジェクトの配列（JSON文字列）
-- 読み込み: `JSON.parse(localStorage.getItem("meishi-cards") ?? "[]")`
-- 保存: `localStorage.setItem("meishi-cards", JSON.stringify(cards))`
-- 並び順は **作成日時の新しい順**（`createdAt` の降順）で表示する。保存時は順序不問。
+- **テーブル**: `business_cards`（`id`/`name`/`company`/`title`/`email`/`phone`/`memo`/`created_at`）
+- **接続情報**: `.env` の `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`（`import.meta.env` 経由で参照）
+- **RLS**: 有効。Publishable key（anonロール）に対して select/insert/update/delete を全許可するポリシーを適用済み
+- 読み込み: `supabase.from("business_cards").select("*").order("created_at", { ascending: false })`
+- 書き込み: `insert` / `update` / `delete` はいずれも完了後に一覧を再取得して描画を更新する
+- 並び順は **作成日時の新しい順**（`created_at` の降順）。DB側のORDER BYに委ねる。
 
 ---
 
@@ -113,12 +117,11 @@ Desktop/            # このCLAUDE.mdがあるディレクトリ直下にアプ�
 
 ## 6. やってはいけないこと
 
-- `npm install` / `package.json` の作成 — ビルド環境は作らない
-- webpack / vite / parcel / esbuild など **バンドラ禁止**
-- React / Vue / Svelte などの **フレームワーク禁止**
+- Vite以外のバンドラ（webpack / parcel / esbuild など）の導入
+- React / Vue / Svelte などの **UIフレームワーク禁止**
 - サーバーサイド（Node.js / Express / Next.js API など）の導入禁止
-- localStorage 以外の永続化（IndexedDB・外部DB・クラウドストレージ）
-- 外部API呼び出し（`fetch` による通信）
+- Supabase 以外の外部DB・クラウドストレージ・外部API呼び出し
+- Supabaseの認証情報（URL・Publishable key）をソースやGit管理下に直書きすること（`.env` で管理し `.gitignore` で除外する）
 - 外部画像ファイルのダウンロード・同梱
 - モバイル対応のためのCSS追加（PC表示のみで十分）
 - OCR・画像解析関連のライブラリ導入

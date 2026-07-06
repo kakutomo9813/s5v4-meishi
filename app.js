@@ -1,6 +1,13 @@
-(() => {
-  const STORAGE_KEY = "meishi-cards";
+import { createClient } from "@supabase/supabase-js";
 
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+);
+
+const TABLE = "business_cards";
+
+(() => {
   const el = {
     search: document.getElementById("input-search"),
     btnNew: document.getElementById("btn-new"),
@@ -34,54 +41,20 @@
   let selectedId = null;
   let editingId = null; // null = 新規登録、id = 編集中の名刺
 
-  function seedInitialCards() {
-    const now = Date.now();
-    return [
-      {
-        id: String(now - 3000),
-        name: "山田 太郎",
-        company: "株式会社サンプル商事",
-        title: "営業部 部長",
-        email: "yamada@sample-shoji.example.com",
-        phone: "03-1234-5678",
-        memo: "展示会「Tech Expo 2026」で名刺交換。新規取引の相談あり。",
-        createdAt: new Date(now - 3000).toISOString(),
-      },
-      {
-        id: String(now - 2000),
-        name: "佐藤 花子",
-        company: "テストデザイン合同会社",
-        title: "アートディレクター",
-        email: "sato@test-design.example.com",
-        phone: "090-2345-6789",
-        memo: "紹介経由でロゴデザインの相談に来訪。",
-        createdAt: new Date(now - 2000).toISOString(),
-      },
-      {
-        id: String(now - 1000),
-        name: "鈴木 一郎",
-        company: "架空テクノロジー株式会社",
-        title: "エンジニア",
-        email: "suzuki@kakuu-tech.example.com",
-        phone: "080-3456-7890",
-        memo: "勉強会の懇親会で名刺交換。",
-        createdAt: new Date(now - 1000).toISOString(),
-      },
-    ];
+  function toCard(row) {
+    return { ...row, createdAt: row.created_at };
   }
 
-  function loadCards() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) {
-      cards = seedInitialCards();
-      saveCards();
+  async function loadCards() {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      alert(`名刺一覧の取得に失敗しました: ${error.message}`);
       return;
     }
-    cards = JSON.parse(raw);
-  }
-
-  function saveCards() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    cards = data.map(toCard);
   }
 
   function showPane(name) {
@@ -90,10 +63,6 @@
     el.paneForm.classList.add("hidden");
     const target = { empty: el.paneEmpty, detail: el.paneDetail, form: el.paneForm }[name];
     target.classList.remove("hidden");
-  }
-
-  function sortedCards() {
-    return [...cards].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   function matchesSearch(card, query) {
@@ -136,7 +105,7 @@
 
   function renderCardList() {
     const query = el.search.value.trim();
-    const list = sortedCards().filter((card) => matchesSearch(card, query));
+    const list = cards.filter((card) => matchesSearch(card, query));
     el.cardList.innerHTML = "";
     list.forEach((card) => el.cardList.appendChild(buildCardElement(card)));
   }
@@ -204,26 +173,34 @@
     };
   }
 
-  function createCard(data) {
-    const newCard = { id: String(Date.now()), ...data, createdAt: new Date().toISOString() };
-    cards.push(newCard);
-    saveCards();
-    selectCard(newCard.id);
+  async function createCard(data) {
+    const { data: row, error } = await supabase.from(TABLE).insert(data).select().single();
+    if (error) {
+      alert(`名刺の登録に失敗しました: ${error.message}`);
+      return;
+    }
+    await loadCards();
+    selectCard(row.id);
   }
 
-  function updateCard(id, data) {
-    const card = cards.find((c) => c.id === id);
-    if (!card) return;
-    Object.assign(card, data);
-    saveCards();
+  async function updateCard(id, data) {
+    const { error } = await supabase.from(TABLE).update(data).eq("id", id);
+    if (error) {
+      alert(`名刺の更新に失敗しました: ${error.message}`);
+      return;
+    }
+    await loadCards();
     selectCard(id);
   }
 
-  function deleteCard(id) {
-    // ひとり用・単一タブ想定のため排他制御は行わず、確認ダイアログのみで安全性を担保する
+  async function deleteCard(id) {
     if (!confirm("この名刺を削除しますか？")) return;
-    cards = cards.filter((c) => c.id !== id);
-    saveCards();
+    const { error } = await supabase.from(TABLE).delete().eq("id", id);
+    if (error) {
+      alert(`名刺の削除に失敗しました: ${error.message}`);
+      return;
+    }
+    await loadCards();
     selectedId = null;
     renderCardList();
     showPane("empty");
@@ -267,8 +244,8 @@
     el.btnCancel.addEventListener("click", handleCancel);
   }
 
-  function init() {
-    loadCards();
+  async function init() {
+    await loadCards();
     bindEvents();
     renderCardList();
     showPane("empty");
